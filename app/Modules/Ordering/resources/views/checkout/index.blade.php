@@ -71,7 +71,7 @@
                     </div>
 
                     <div class="space-y-3">
-                        @foreach($alamat as $item)
+                        @forelse($alamat as $item)
                             <label class="flex gap-3 p-4 rounded-xl border border-slate-200 cursor-pointer hover:border-green-700 transition">
 
                                 <input
@@ -109,7 +109,30 @@
                                     </p>
                                 </div>
                             </label>
-                        @endforeach
+
+                    @empty
+                            <div class="rounded-xl border border-dashed border-amber-300 bg-amber-50 p-5 text-center">
+                                <p class="font-semibold text-slate-800">
+                                    Kamu belum memiliki alamat pengiriman.
+                                </p>
+
+                                <p class="text-sm text-slate-500 mt-2">
+                                    Tambahkan alamat terlebih dahulu sebelum melanjutkan checkout.
+                                </p>
+
+                                <a href="{{ route('alamat.create') }}"
+                                class="inline-block mt-4 bg-green-800 hover:bg-green-900 text-white px-5 py-2 rounded-xl text-sm font-semibold transition">
+                                    + Tambah Alamat
+                                </a>
+                            </div>
+                        @endforelse
+
+                        @if($alamat->isNotEmpty())
+                            <a href="{{ route('alamat.create') }}"
+                            class="inline-flex items-center mt-4 text-sm font-semibold text-green-800 hover:text-green-900">
+                                + Tambah alamat baru
+                            </a>
+                        @endif
                     </div>
                 </section>
 
