@@ -37,6 +37,29 @@
 <body class="min-h-screen bg-cream font-sans text-ink antialiased">
 
 @php
+    /*
+    |--------------------------------------------------------------------------
+    | JUMLAH KERANJANG
+    |--------------------------------------------------------------------------
+    | Perhitungan dilakukan di layout agar badge tersedia
+    | pada seluruh halaman yang menggunakan layout pelanggan.
+    */
+
+    $jumlahKeranjang = 0;
+
+    if (auth()->check() && auth()->user()->peran === 'PEMBELI') {
+        $jumlahKeranjang = \App\Modules\Ordering\Models\KeranjangItem::whereHas(
+            'keranjang',
+            fn ($query) => $query->where('id_pengguna', auth()->id())
+        )->sum('jumlah');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | NAVIGASI
+    |--------------------------------------------------------------------------
+    */
+
     $nav = [
         [
             'label' => 'Home',
@@ -64,7 +87,7 @@
         ],
         [
             'label' => 'Keranjang',
-            'icon' => 'cart',
+            'icon' => 'shopping-cart',
             'href' => route('keranjang.index'),
             'active' => request()->routeIs('keranjang.*'),
         ],
@@ -74,86 +97,199 @@
             'href' => route('custom.saya'),
             'active' => request()->routeIs('custom.*'),
         ],
-
         [
-    'label' => 'Pesanan Saya',
-    'icon' => 'box',
-    'href' => route('pesanan.saya'),
-    'active' => request()->routeIs('pesanan.*'),
-],
+            'label' => 'Pesanan Saya',
+            'icon' => 'box',
+            'href' => route('pesanan.saya'),
+            'active' => request()->routeIs('pesanan.*'),
+        ],
     ];
 @endphp
 
 <header class="sticky top-0 z-50 border-b border-gray-100 bg-white shadow-sm">
-    <div class="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-2 lg:flex-nowrap">
 
-        {{-- Brand --}}
+    <div class="mx-auto flex min-h-16 max-w-screen-2xl items-center gap-4 px-4 lg:px-6">
+
+        {{-- BRAND --}}
         <a href="{{ route('pembeli.home') }}"
-           class="flex shrink-0 items-center gap-2.5">
-            <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-forest text-sm font-bold text-white">
+           class="flex shrink-0 items-center gap-2">
+
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-forest text-sm font-bold text-white">
                 M
             </span>
 
-            <span class="whitespace-nowrap text-sm font-semibold text-ink">
+            <span class="whitespace-nowrap text-xs font-semibold text-ink">
                 Marketplace UMKM
             </span>
+
         </a>
 
-        {{-- Navigasi utama --}}
-        <nav class="order-3 flex w-full flex-wrap items-center justify-center gap-1 pb-1 text-[13px] lg:order-none lg:w-auto lg:flex-1 lg:pb-0">
+        {{-- NAVIGASI --}}
+        <nav class="hidden min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap lg:flex xl:gap-3">
 
             @foreach ($nav as $menu)
+
                 <a href="{{ $menu['href'] }}"
-                   class="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 transition
+                   class="relative flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] transition xl:px-3
                    {{ $menu['active']
                        ? 'bg-forest font-medium text-white'
                        : 'text-ink/80 hover:bg-sand/50 hover:text-forest' }}">
 
-                    <x-gi :name="$menu['icon']" class="h-4 w-4" />
+                    <x-gi :name="$menu['icon']" class="h-3.5 w-3.5 shrink-0" />
 
                     <span>{{ $menu['label'] }}</span>
 
-                    @if ($menu['label'] === 'Keranjang' && ($jumlahKeranjang ?? 0) > 0)
-                        <span class="flex min-w-5 items-center justify-center rounded-full bg-tan/40 px-1.5 py-0.5 text-[10px] font-semibold">
+                    {{-- BADGE KERANJANG --}}
+                    @if ($menu['label'] === 'Keranjang' && $jumlahKeranjang > 0)
+
+                        <span class="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
                             {{ $jumlahKeranjang }}
                         </span>
+
                     @endif
+
                 </a>
+
             @endforeach
 
         </nav>
 
-        {{-- Aksi akun --}}
-        <div class="flex shrink-0 items-center gap-3">
-            <span class="hidden text-xs text-gray-500 sm:block">
-                Halo, {{ \Illuminate\Support\Str::words(auth()->user()->nama ?? 'Pelanggan', 1, '') }}
-            </span>
+        {{-- AKSI AKUN --}}
+        <div class="flex shrink-0 items-center gap-2 whitespace-nowrap text-[11px]">
 
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
+            @auth
 
-                <button type="submit"
-                        class="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-[#E8694A] transition hover:bg-red-50">
-                    <x-gi name="logout" class="h-4 w-4" />
-                    Keluar
-                </button>
-            </form>
+                <span class="hidden xl:inline">
+                    Halo, {{ \Illuminate\Support\Str::words(auth()->user()->nama ?? 'Pelanggan', 1, '') }}
+                </span>
+
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+
+                    <button type="submit"
+                        class="flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 font-medium text-[#E8694A] transition hover:bg-red-50">
+
+                        <x-gi name="logout" class="h-3.5 w-3.5" />
+
+                        Keluar
+
+                    </button>
+                </form>
+
+            @endauth
+
         </div>
 
     </div>
+
 </header>
 
-{{-- Notifikasi status --}}
+{{-- NOTIFIKASI --}}
 @if (session('status'))
-    <div class="border-b border-[#E3D9BF] bg-[#F3E4C3] px-4 py-3 text-center text-sm text-ink">
+
+    <div class="border-b border-[#E3D9BF] bg-[#F3E4C3] px-4 py-3 text-center text-xs text-ink">
         {{ session('status') }}
     </div>
+
 @endif
 
-{{-- Konten halaman --}}
+{{-- KONTEN --}}
 <main class="mx-auto w-full max-w-6xl px-4 py-8">
+
     @yield('content')
+
 </main>
+
+{{-- FOOTER --}}
+<footer id="bantuan" class="mt-auto bg-forest text-white/80">
+
+    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-xs md:grid-cols-3">
+
+        {{-- INFORMASI --}}
+        <div>
+
+            <div class="mb-3 flex items-center gap-2 text-white">
+
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
+                    <x-gi name="bag" class="h-4 w-4" />
+                </span>
+
+                <span class="text-sm font-semibold">
+                    Marketplace UMKM
+                </span>
+
+            </div>
+
+            <p class="leading-relaxed">
+                Platform marketplace produk kerajinan lokal Indonesia.
+                Mendukung UMKM dengan teknologi multi-client.
+            </p>
+
+        </div>
+
+        {{-- MENU --}}
+        <div>
+
+            <h4 class="mb-3 text-sm font-semibold text-white">
+                Menu
+            </h4>
+
+            <ul class="space-y-2">
+
+                <li>
+                    <a href="{{ route('katalog.index') }}" class="hover:text-white">
+                        Katalog
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ url('/#umkm') }}" class="hover:text-white">
+                        UMKM
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ url('/#kategori') }}" class="hover:text-white">
+                        Kategori
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ url('/#bantuan') }}" class="hover:text-white">
+                        Bantuan
+                    </a>
+                </li>
+
+            </ul>
+
+        </div>
+
+        {{-- KONTAK --}}
+        <div>
+
+            <h4 class="mb-3 text-sm font-semibold text-white">
+                Kontak
+            </h4>
+
+            <ul class="space-y-2">
+
+                <li>Email: info@marketplace-umkm.id</li>
+                <li>Telepon: 0800-1234-5678</li>
+                <li>Senin - Jumat, 08:00 - 17:00</li>
+
+            </ul>
+
+        </div>
+
+    </div>
+
+    <div class="border-t border-white/10 py-5 text-center text-[11px] text-white/60">
+
+        &copy; {{ date('Y') }} Marketplace UMKM. Semua hak dilindungi.
+
+    </div>
+
+</footer>
 
 </body>
 </html>
