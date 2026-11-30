@@ -8,12 +8,12 @@ class AuthServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Register dependensi khusus modul Auth jika ada
+        //
     }
 
     public function boot(): void
     {
-        // Mendaftarkan Route Khusus Modul Auth
         $this->loadRoutesFrom(__DIR__ . '/../Routes/web.php');
+        $this->loadRoutesFrom(__DIR__ . '/../Routes/api.php');
     }
 }

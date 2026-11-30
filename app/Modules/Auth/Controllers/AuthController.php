@@ -3,49 +3,101 @@
 namespace App\Modules\Auth\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function login(Request $request)
+    public function register(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required'],
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:pengguna,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'nomor_telepon' => [
+                'nullable',
+                'regex:/^(\+62|62|0)8[0-9]{8,12}$/',
+            ],
         ]);
 
-        if (Auth::attempt($credentials)) {
-            $request->session()->regenerate();
-            $user = Auth::user();
+        $user = User::create([
+            'nama' => $validated['name'],
+            'email' => $validated['email'],
+            'kata_sandi' => $validated['password'],
+            'nomor_telepon' => $validated['nomor_telepon'] ?? null,
+            'peran' => 'PEMBELI',
+        ]);
 
-            // Redirect & Render Layout berdasarkan Role
-            return match ($user->role) {
-                'admin' => redirect()->route('admin.dashboard'),
-                'umkm_owner' => redirect()->route('umkm.dashboard'),
-                'customer' => redirect()->route('customer.dashboard'),
-                default => abort(403, 'Role tidak teridentifikasi.'),
-            };
+        $token = $user->createToken('mobile')->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Registrasi berhasil.',
+            'data' => [
+                'user' => $this->userData($user),
+                'token' => $token,
+            ],
+        ], 201);
+    }
+
+    public function login(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $user = User::where('email', $validated['email'])->first();
+
+        if (!$user || !Hash::check(
+            $validated['password'],
+            $user->kata_sandi
+        )) {
+            throw ValidationException::withMessages([
+                'email' => ['Email atau password tidak sesuai.'],
+            ]);
         }
 
-        return back()->withErrors([
-            'email' => 'Kredensial yang dimasukkan tidak cocok dengan data kami.',
+        $token = $user->createToken('mobile')->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Login berhasil.',
+            'data' => [
+                'user' => $this->userData($user),
+                'token' => $token,
+            ],
         ]);
     }
 
-    // Method untuk menampilkan dashboard sesuai role
-    public function renderDashboard()
+    public function me(Request $request)
     {
-        $user = Auth::user();
+        return response()->json([
+            'success' => true,
+            'data' => $this->userData($request->user()),
+        ]);
+    }
 
-        if ($user->isAdmin()) {
-            return view('adminplatform'); // resources/views/adminplatform.blade.php
-        }
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
 
-        if ($user->isUmkmOwner()) {
-            return view('umkm'); // resources/views/umkm.blade.php
-        }
+        return response()->json([
+            'success' => true,
+            'message' => 'Logout berhasil.',
+        ]);
+    }
 
-        return view('customer'); // resources/views/customer.blade.php
+    private function userData(User $user): array
+    {
+        return [
+            'id_pengguna' => $user->id_pengguna,
+            'nama' => $user->nama,
+            'email' => $user->email,
+            'nomor_telepon' => $user->nomor_telepon,
+            'peran' => $user->peran,
+        ];
     }
 }

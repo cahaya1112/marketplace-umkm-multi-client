@@ -2,6 +2,7 @@
 
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
+use App\Modules\Auth\Providers\AuthServiceProvider;
 
 return [
     App\Providers\AppServiceProvider::class,
@@ -13,4 +14,5 @@ return [
     App\Modules\Ordering\OrderingServiceProvider::class,
     App\Modules\Payments\PaymentsServiceProvider::class,
     App\Modules\Api\ApiServiceProvider::class,
+    AuthServiceProvider::class,
 ];
