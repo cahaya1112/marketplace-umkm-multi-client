@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\MenuSuperAdmin;
 use App\Support\UrlGambar;
 use Illuminate\Support\Facades\DB;
 
@@ -61,19 +62,7 @@ class AdminDashboardController extends Controller
                 return $u;
             });
 
-        $nonaktif = DB::table('umkm')->where('status', 'NONAKTIF')->count();
-
-        $menu = [
-            ['label' => 'Dashboard', 'icon' => 'grid', 'href' => route('admin.dashboard'), 'active' => true],
-            ['label' => 'Pengguna Admin UMKM', 'icon' => 'users', 'href' => '#'],
-            ['label' => 'UMKM', 'icon' => 'store', 'href' => '#'],
-            ['label' => 'Kategori', 'icon' => 'tag', 'href' => '#'],
-            ['label' => 'Monitoring Produk', 'icon' => 'box', 'href' => '#'],
-            ['label' => 'Laporan Penjualan', 'icon' => 'chart', 'href' => '#'],
-            ['label' => 'Notifikasi', 'icon' => 'bell', 'href' => '#', 'badge' => $nonaktif ?: null],
-            ['label' => 'Profil', 'icon' => 'user', 'href' => '#'],
-        ];
-
+        $menu = MenuSuperAdmin::buat('dashboard');
         $brandSub = 'Super Admin';
 
         return view('admin.dashboard', compact('stats', 'grafik', 'ticks', 'umkmTerbaru', 'menu', 'brandSub'));
