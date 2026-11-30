@@ -60,7 +60,9 @@ final class AuditLogger
     {
         // Entitas itu sendiri adalah UMKM.
         if ($entitas->getTable() === 'umkm') {
-            return (int) $entitas->getKey();
+            // UMKM yang baru saja dihapus tidak boleh direferensikan lagi
+            // (foreign key akan gagal). Datanya tetap ada di data_sebelum.
+            return $entitas->exists ? (int) $entitas->getKey() : null;
         }
 
         // Entitas milik UMKM (produk, sub_pesanan, dst).

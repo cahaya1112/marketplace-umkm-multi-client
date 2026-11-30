@@ -33,5 +33,7 @@
 @case('plus')<path d="M5 12h14"/><path d="M12 5v14"/>@break
 @case('trash')<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>@break
 @case('x')<path d="M18 6 6 18"/><path d="m6 6 12 12"/>@break
+@case('pencil')<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>@break
+@case('power')<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>@break
 @endswitch
 </svg>
