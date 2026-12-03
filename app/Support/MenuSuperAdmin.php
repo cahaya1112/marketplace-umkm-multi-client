@@ -24,7 +24,7 @@ final class MenuSuperAdmin
             ['label' => 'Monitoring Produk', 'icon' => 'box', 'href' => route('admin.produk.index'), 'active' => $aktif === 'produk'],
             ['label' => 'Laporan Penjualan', 'icon' => 'chart', 'href' => route('admin.laporan.index'), 'active' => $aktif === 'laporan'],
             ['label' => 'Notifikasi', 'icon' => 'bell', 'href' => '#', 'badge' => $nonaktif ?: null],
-            ['label' => 'Profil', 'icon' => 'user', 'href' => '#'],
+            ['label' => 'Profil', 'icon' => 'user', 'href' => route('profil.edit'), 'active' => $aktif === 'profil'],
         ];
     }
 }

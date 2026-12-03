@@ -48,12 +48,16 @@
                     $badge = $daftarBadge[$c->status_custom] ?? [$c->status_custom, 'bg-slate-100 text-slate-700'];
                     $namaProduk = $c->produk ? $c->produk->nama : 'Produk dihapus';
                     $namaPembeli = $c->pembeli ? $c->pembeli->nama : '-';
+                    $beratStandar = $c->produk ? $c->produk->berat_gram : null;
                 @endphp
                 <div class="rounded-2xl bg-white p-5 shadow-sm">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <p class="font-semibold">{{ $namaProduk }}</p>
                             <p class="text-sm text-slate-500">Pemohon: {{ $namaPembeli }}</p>
+                            @if ($beratStandar !== null)
+                                <p class="text-xs text-slate-500">Berat standar produk: {{ number_format($beratStandar, 0, ',', '.') }} gram</p>
+                            @endif
                         </div>
                         <span class="rounded-full px-3 py-1 text-xs font-medium {{ $badge[1] }}">{{ $badge[0] }}</span>
                     </div>
@@ -66,10 +70,19 @@
                     @if ($c->status_custom === 'PENDING')
                         <form method="POST" class="mt-4 space-y-3">
                             @csrf
-                            <div>
-                                <label class="mb-1 block text-sm font-medium">Harga penawaran (Rp)</label>
-                                <input type="number" min="1" name="harga_custom" required placeholder="Contoh: 150000"
-                                       class="w-full max-w-xs rounded-xl border border-[#D2A874]/60 px-4 py-2 text-sm">
+                            <div class="flex flex-wrap gap-4">
+                                <div>
+                                    <label class="mb-1 block text-sm font-medium">Harga penawaran (Rp)</label>
+                                    <input type="number" min="1" name="harga_custom" required placeholder="Contoh: 150000"
+                                           class="w-56 rounded-xl border border-[#D2A874]/60 px-4 py-2 text-sm">
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-sm font-medium">Berat per unit setelah penyesuaian (gram)</label>
+                                    <input type="number" min="1" name="berat_gram"
+                                           placeholder="{{ $beratStandar !== null ? 'Standar: ' . $beratStandar : 'Opsional' }}"
+                                           class="w-56 rounded-xl border border-[#D2A874]/60 px-4 py-2 text-sm">
+                                    <p class="mt-1 text-xs text-slate-500">Isi hanya jika spesifikasi mengubah berat. Kosong = pakai berat standar produk (per unit).</p>
+                                </div>
                             </div>
                             <textarea name="catatan_umkm" rows="2" placeholder="Catatan untuk pembeli (opsional)"
                                       class="w-full rounded-xl border border-[#D2A874]/60 px-4 py-2 text-sm"></textarea>
@@ -84,6 +97,13 @@
                         @if ($c->harga_custom !== null)
                             <p class="mt-3 text-sm text-slate-700"><span class="font-medium">Harga penawaran:</span>
                                 Rp{{ number_format($c->harga_custom, 0, ',', '.') }}</p>
+                        @endif
+                        @if ($c->berat_gram !== null)
+                            <p class="mt-1 text-sm text-slate-700"><span class="font-medium">Berat custom:</span>
+                                {{ number_format($c->berat_gram, 0, ',', '.') }} gram</p>
+                        @elseif ($c->harga_custom !== null && $beratStandar !== null)
+                            <p class="mt-1 text-sm text-slate-600"><span class="font-medium">Berat:</span>
+                                standar produk ({{ number_format($beratStandar, 0, ',', '.') }} gram)</p>
                         @endif
                         @if ($c->catatan_umkm)
                             <p class="mt-1 text-sm text-slate-600"><span class="font-medium">Catatan UMKM:</span> {{ $c->catatan_umkm }}</p>

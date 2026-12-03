@@ -7,8 +7,9 @@ use Illuminate\Http\Request;
 
 class CustomController extends KelolaController
 {
-    // Alur: PENDING (pembeli mengajukan) -> UMKM kirim penawaran harga -> MENUNGGU_PERSETUJUAN
-    // -> pembeli memutuskan -> DISETUJUI / DITOLAK. UMKM juga boleh menolak langsung dari PENDING.
+    // Alur: PENDING (pembeli mengajukan) -> UMKM kirim penawaran harga (+ berat custom, opsional)
+    // -> MENUNGGU_PERSETUJUAN -> pembeli memutuskan -> DISETUJUI / DITOLAK.
+    // UMKM juga boleh menolak langsung dari PENDING.
     public function index(Request $request)
     {
         $umkm = $this->umkmSaya();
@@ -29,7 +30,7 @@ class CustomController extends KelolaController
         return view('catalog::kelola.custom.index', compact('umkm', 'daftar', 'filter'));
     }
 
-    // Route kelola.custom.proses. {aksi} 'setujui' = kirim penawaran harga, 'tolak' = menolak permintaan.
+    // Route kelola.custom.proses. {aksi} 'setujui' = kirim penawaran, 'tolak' = menolak permintaan.
     public function proses(Request $request, int $id, string $aksi)
     {
         $umkm = $this->umkmSaya();
@@ -45,15 +46,17 @@ class CustomController extends KelolaController
         if ($aksi === 'setujui') {
             $data = $request->validate([
                 'harga_custom' => ['required', 'integer', 'min:1', 'max:1000000000'],
+                'berat_gram'   => ['nullable', 'integer', 'min:1', 'max:1000000'],
                 'catatan_umkm' => ['nullable', 'string', 'max:500'],
             ]);
 
             $custom->harga_custom = $data['harga_custom'];
+            $custom->berat_gram = $data['berat_gram'] ?? null; // kosong = pakai berat standar produk
             $custom->catatan_umkm = $data['catatan_umkm'] ?? '';
             $custom->status_custom = 'MENUNGGU_PERSETUJUAN';
             $custom->save();
 
-            return back()->with('sukses', 'Penawaran harga dikirim ke pembeli.');
+            return back()->with('sukses', 'Penawaran dikirim ke pembeli.');
         }
 
         $data = $request->validate([

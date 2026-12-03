@@ -16,15 +16,8 @@ class PermintaanCustom extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'id_pengguna',
-        'id_produk',
-        'id_keranjang_item',
-        'jenis_pesanan',
-        'jumlah_diminta',
-        'spesifikasi',
-        'harga_custom',
-        'status_custom',
-        'catatan_umkm',
+        'id_pengguna', 'id_produk', 'id_keranjang_item',
+        'spesifikasi', 'harga_custom', 'berat_gram', 'status_custom', 'catatan_umkm',
     ];
 
     public function produk(): BelongsTo
@@ -35,5 +28,15 @@ class PermintaanCustom extends Model
     public function pembeli(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_pengguna', 'id_pengguna');
+    }
+
+    // Berat acuan ongkir: berat custom kalau ditetapkan UMKM, kalau tidak berat standar produk.
+    public function getBeratEfektifAttribute(): ?int
+    {
+        if ($this->berat_gram !== null) {
+            return (int) $this->berat_gram;
+        }
+
+        return $this->produk ? (int) $this->produk->berat_gram : null;
     }
 }

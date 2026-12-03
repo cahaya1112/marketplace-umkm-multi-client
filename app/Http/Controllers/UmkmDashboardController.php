@@ -121,7 +121,7 @@ class UmkmDashboardController extends Controller
             ['label' => 'Retur', 'icon' => 'undo', 'href' => '#'],
             ['label' => 'Pengembalian Dana', 'icon' => 'dollar', 'href' => '#'],
             ['label' => 'Notifikasi', 'icon' => 'bell', 'href' => '#', 'badge' => $notifikasi->count() ?: null],
-            ['label' => 'Profil', 'icon' => 'user', 'href' => '#'],
+            ['label' => 'Profil', 'icon' => 'user', 'href' => route('profil.edit')],
         ];
 
         $brandSub = $umkm->nama;

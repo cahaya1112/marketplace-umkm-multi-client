@@ -159,9 +159,9 @@
 
             @auth
 
-                <span class="hidden xl:inline">
+                <a href="{{ route('profil.edit') }}" class="hidden hover:text-forest xl:inline">
                     Halo, {{ \Illuminate\Support\Str::words(auth()->user()->nama ?? 'Pelanggan', 1, '') }}
-                </span>
+                </a>
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
