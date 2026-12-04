@@ -140,6 +140,17 @@
                         <p class="text-xs text-gray-500">
                             Harga per unit
                         </p>
+                        @if($c->berat_efektif !== null)
+                        <p class="mt-1 text-sm text-gray-600">
+                            Berat per unit:
+                            @if($c->berat_efektif >= 1000)
+                                {{ number_format($c->berat_efektif / 1000, 2, ',', '.') }} kg
+                                ({{ number_format($c->berat_efektif, 0, ',', '.') }} gram)
+                            @else
+                                {{ number_format($c->berat_efektif, 0, ',', '.') }} gram
+                            @endif
+                        </p>
+                            @endif
                     </div>
                 @endif
 
