@@ -16,7 +16,7 @@
     <p class="mt-1 text-sm text-gray-500">
         Informasi lengkap mengenai pesananmu.
     </p>
-</div>
+
 
 <div class="space-y-5">
 
@@ -112,6 +112,17 @@
                                 <p class="text-xs text-gray-400">
                                     {{ $detail->jumlah }} produk
                                 </p>
+
+                                @if($detail->berat_gram_snapshot !== null)
+                                <p class="mt-1 text-xs text-gray-500">
+                                    Berat per unit:
+                                    @if($detail->berat_gram_snapshot >= 1000)
+                                        {{ number_format($detail->berat_gram_snapshot / 1000, 2, ',', '.') }} kg
+                                    @else
+                                        {{ number_format($detail->berat_gram_snapshot, 0, ',', '.') }} gram
+                                    @endif
+                                </p>
+                                @endif
                             </div>
 
                             <p class="whitespace-nowrap font-medium text-gray-700">
