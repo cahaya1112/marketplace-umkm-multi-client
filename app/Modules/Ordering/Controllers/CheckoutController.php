@@ -208,8 +208,11 @@ class CheckoutController extends Controller
 
             // Hitung total berat produk dalam satu UMKM.
             $berat = $daftarItem->sum(function ($item) {
-                return (int) $item->produk->berat_gram
-                    * (int) $item->jumlah;
+                $beratSatuan = $item->permintaanCustom
+                    ? $item->permintaanCustom->berat_efektif
+                    : $item->produk->berat_gram;
+
+                return (int) $beratSatuan * (int) $item->jumlah;
             });
 
             $origin = $umkm->id_wilayah_asal;
@@ -511,6 +514,10 @@ class CheckoutController extends Controller
                         'harga_custom' => $hargaCustom,
                         'jumlah' => $item->jumlah,
 
+                        'berat_gram_snapshot' => $isCustom
+                        ? $custom->berat_efektif
+                        : $produk->berat_gram,
+
                         'nama_produk_snapshot' => $produk->nama,
                         'spesifikasi_custom_snapshot' => $isCustom
                             ? $custom->spesifikasi
@@ -581,8 +588,11 @@ class CheckoutController extends Controller
 
             // Hitung ulang berat dari database.
             $berat = $daftarItem->sum(function ($item) {
-                return (int) $item->produk->berat_gram
-                    * (int) $item->jumlah;
+            $beratSatuan = $item->permintaanCustom
+                ? $item->permintaanCustom->berat_efektif
+                : $item->produk->berat_gram;
+
+            return (int) $beratSatuan * (int) $item->jumlah;
             });
 
             if ($berat <= 0) {
