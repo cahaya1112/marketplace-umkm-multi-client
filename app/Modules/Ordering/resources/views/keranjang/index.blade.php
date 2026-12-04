@@ -200,6 +200,17 @@
                                                 <strong>Jumlah:</strong>
                                                 {{ $item->jumlah }} unit
                                             </p>
+                                            @if($custom->berat_efektif !== null)
+                                                <p class="mt-2 text-sm text-gray-600">
+                                                    <strong>Berat per unit:</strong>
+                                                    @if($custom->berat_efektif >= 1000)
+                                                        {{ number_format($custom->berat_efektif / 1000, 2, ',', '.') }} kg
+                                                        ({{ number_format($custom->berat_efektif, 0, ',', '.') }} gram)
+                                                    @else
+                                                        {{ number_format($custom->berat_efektif, 0, ',', '.') }} gram
+                                                    @endif
+                                                </p>
+                                            @endif
                                         </div>
 
                                             @if ($custom->catatan_umkm)
