@@ -16,14 +16,15 @@ class DetailPesanan extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'id_sub_pesanan',
-        'id_produk',
-        'id_custom',
-        'harga_retail',
-        'harga_custom',
-        'jumlah',
-        'nama_produk_snapshot',
-        'spesifikasi_custom_snapshot',
+    'id_sub_pesanan',
+    'id_produk',
+    'id_custom',
+    'harga_retail',
+    'harga_custom',
+    'jumlah',
+    'berat_gram_snapshot',
+    'nama_produk_snapshot',
+    'spesifikasi_custom_snapshot',
     ];
 
     public function subPesanan(): BelongsTo
