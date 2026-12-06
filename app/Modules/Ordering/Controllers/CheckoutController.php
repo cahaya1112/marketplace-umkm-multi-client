@@ -206,7 +206,6 @@ class CheckoutController extends Controller
         foreach ($kelompokUmkm as $idUmkm => $daftarItem) {
             $umkm = $daftarItem->first()->produk->umkm;
 
-            // Hitung total berat produk dalam satu UMKM.
             $berat = $daftarItem->sum(function ($item) {
                 $beratSatuan = $item->permintaanCustom
                     ? $item->permintaanCustom->berat_efektif
@@ -295,6 +294,7 @@ class CheckoutController extends Controller
     {
         $validated = $request->validate([
             'id_alamat' => 'required|integer',
+            'metode_pembayaran' => 'required|in:COD,MIDTRANS',
             'selected_items' => 'required|array|min:1',
             'selected_items.*' => 'required|integer|distinct|min:1',
 
@@ -314,6 +314,7 @@ class CheckoutController extends Controller
         );
 
         $pengiriman = $validated['pengiriman'];
+        $metodePembayaran = $validated['metode_pembayaran'];
 
         $hasil = DB::transaction(function () use (
             $request,
@@ -321,7 +322,6 @@ class CheckoutController extends Controller
             $selectedItemIds,
             $pengiriman
         ) {
-            // Validasi alamat milik pembeli.
             $alamat = AlamatPembeli::where('id_alamat', $request->id_alamat)
                 ->where('id_pengguna', $idPengguna)
                 ->lockForUpdate()
@@ -333,7 +333,6 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            // Kunci keranjang pembeli.
             $keranjang = Keranjang::where('id_pengguna', $idPengguna)
                 ->lockForUpdate()
                 ->first();
@@ -344,7 +343,6 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            // Ambil item yang dipilih dan kunci barisnya.
             $items = KeranjangItem::with([
                 'produk.umkm',
                 'permintaanCustom',
@@ -360,7 +358,6 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            // Validasi seluruh produk dan custom.
             foreach ($items as $item) {
                 $produk = $item->produk;
                 $custom = $item->permintaanCustom;
@@ -396,12 +393,10 @@ class CheckoutController extends Controller
                 }
             }
 
-            // Kelompokkan item berdasarkan UMKM.
             $kelompokUmkm = $items->groupBy(
                 fn ($item) => $item->produk->id_umkm
             );
 
-            // Pastikan setiap UMKM memiliki pilihan pengiriman.
             $idUmkmPesanan = $kelompokUmkm->keys()
                 ->map(fn ($id) => (string) $id)
                 ->sort()
@@ -420,24 +415,18 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            /*
-             * VALIDASI ULANG ONGKIR
-             * Biaya dan layanan diperiksa langsung ke RajaOngkir.
-             */
             $pengirimanValid = $this->validasiUlangOngkir(
                 $alamat,
                 $kelompokUmkm,
                 $pengiriman
             );
 
-            // Buat kode pesanan.
             do {
                 $kodePesanan = 'PSN-' . strtoupper(Str::random(10));
             } while (
                 Pesanan::where('kode_pesanan', $kodePesanan)->exists()
             );
 
-            // Simpan pesanan utama beserta snapshot alamat.
             $pesanan = Pesanan::create([
                 'id_pengguna' => $idPengguna,
                 'id_alamat' => $alamat->id_alamat,
@@ -452,7 +441,6 @@ class CheckoutController extends Controller
             ]);
 
             foreach ($kelompokUmkm as $idUmkm => $daftarItem) {
-                // Gunakan data ongkir resmi dari RajaOngkir.
                 $pilihanOngkir = $pengirimanValid[$idUmkm];
 
                 $subPesanan = SubPesanan::create([
@@ -478,8 +466,6 @@ class CheckoutController extends Controller
                         ? $custom->harga_custom
                         : null;
 
-                    // Reguler dan custom dari stok mengurangi stok.
-                    // Custom langsung tidak mengurangi stok reguler.
                     $kurangiStok = ! $isCustom ||
                         $custom->jenis_pesanan === 'CUSTOM_DARI_STOK';
 
@@ -515,8 +501,8 @@ class CheckoutController extends Controller
                         'jumlah' => $item->jumlah,
 
                         'berat_gram_snapshot' => $isCustom
-                        ? $custom->berat_efektif
-                        : $produk->berat_gram,
+                            ? $custom->berat_efektif
+                            : $produk->berat_gram,
 
                         'nama_produk_snapshot' => $produk->nama,
                         'spesifikasi_custom_snapshot' => $isCustom
@@ -526,7 +512,6 @@ class CheckoutController extends Controller
                 }
             }
 
-            // Lepaskan relasi custom hanya untuk item terpilih.
             PermintaanCustom::whereIn(
                 'id_keranjang_item',
                 $selectedItemIds
@@ -534,7 +519,6 @@ class CheckoutController extends Controller
                 'id_keranjang_item' => null,
             ]);
 
-            // Hapus hanya item yang sudah dibeli.
             KeranjangItem::where('id_keranjang', $keranjang->id_keranjang)
                 ->whereIn('id_keranjang_item', $selectedItemIds)
                 ->delete();
@@ -542,20 +526,113 @@ class CheckoutController extends Controller
             return $pesanan;
         });
 
+        /*
+         * INTEGRASI PEMBAYARAN
+         * Nominal dihitung berdasarkan snapshot pesanan yang tersimpan.
+         */
+        $hasil->load('subPesanan.detail');
+
+        $totalProduk = $hasil->subPesanan->sum(function ($subPesanan) {
+            return $subPesanan->detail->sum(function ($detail) {
+                $harga = $detail->harga_custom ?? $detail->harga_retail;
+
+                return (int) $harga * (int) $detail->jumlah;
+            });
+        });
+
+        $totalOngkir = $hasil->subPesanan->sum(
+            fn ($subPesanan) => (int) $subPesanan->biaya_pengiriman
+        );
+
+        $jumlahBayar = (int) ($totalProduk + $totalOngkir);
+
+        if ($jumlahBayar <= 0) {
+            return redirect()
+                ->route('pesanan.detail', $hasil->id_pesanan)
+                ->withErrors([
+                    'pembayaran' => 'Total pembayaran tidak valid.',
+                ]);
+        }
+
+        $orderIdGateway = $hasil->kode_pesanan;
+
+        // Satu pembayaran untuk satu pesanan induk multi-UMKM.
+        $pembayaran = Pembayaran::create([
+            'id_pesanan' => $hasil->id_pesanan,
+            'order_id_gateway' => $metodePembayaran === 'MIDTRANS'
+                ? $orderIdGateway
+                : null,
+            'metode_pembayaran' => $metodePembayaran,
+            'jumlah_bayar' => $jumlahBayar,
+            'status_pembayaran' => 'PENDING',
+        ]);
+
+        if ($metodePembayaran === 'MIDTRANS') {
+            try {
+                $pengguna = $request->user();
+
+                $hasilPembayaran = app(PaymentGateway::class)->createPayment(
+                    new CreatePaymentRequest(
+                        orderId: $orderIdGateway,
+                        amount: $jumlahBayar,
+                        customerName: $pengguna->nama ?? 'Pembeli',
+                        customerEmail: $pengguna->email,
+                        finishUrl: route(
+                            'pesanan.detail',
+                            ['id' => $hasil->id_pesanan],
+                            true
+                        ),
+                    )
+                );
+
+                if (
+                    empty($hasilPembayaran->redirectUrl) ||
+                    empty($hasilPembayaran->token)
+                ) {
+                    throw new \RuntimeException(
+                        'Midtrans tidak mengembalikan URL atau token pembayaran.'
+                    );
+                }
+
+                $pembayaran->update([
+                    'id_transaksi_gateway' => $hasilPembayaran->transactionId,
+                    'token_pembayaran' => $hasilPembayaran->token,
+                    'status_pembayaran' => 'PENDING',
+                ]);
+
+                return redirect()->away($hasilPembayaran->redirectUrl);
+
+            } catch (\Throwable $e) {
+                logger()->error('Gagal membuat transaksi Midtrans.', [
+                    'id_pesanan' => $hasil->id_pesanan,
+                    'order_id' => $orderIdGateway,
+                    'message' => $e->getMessage(),
+                ]);
+
+                $pembayaran->update([
+                    'status_pembayaran' => 'FAILED',
+                ]);
+
+                return redirect()
+                    ->route('pesanan.detail', $hasil->id_pesanan)
+                    ->withErrors([
+                        'pembayaran' => 'Pesanan berhasil dibuat, tetapi pembayaran Midtrans gagal dibuat. Silakan hubungi admin untuk bantuan.',
+                    ]);
+            }
+        }
+
         return redirect()
             ->route('pesanan.detail', $hasil->id_pesanan)
             ->with(
                 'success',
                 'Pesanan berhasil dibuat dengan kode ' .
-                    $hasil->kode_pesanan
+                    $hasil->kode_pesanan .
+                    '. Pembayaran dilakukan saat pesanan diterima.'
             );
     }
 
     /**
      * Memvalidasi ulang pilihan ongkir langsung ke RajaOngkir.
-     *
-     * Data biaya dan estimasi yang dikembalikan berasal dari API,
-     * bukan dari input browser.
      */
     private function validasiUlangOngkir(
         $alamat,
@@ -586,13 +663,12 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            // Hitung ulang berat dari database.
             $berat = $daftarItem->sum(function ($item) {
-            $beratSatuan = $item->permintaanCustom
-                ? $item->permintaanCustom->berat_efektif
-                : $item->produk->berat_gram;
+                $beratSatuan = $item->permintaanCustom
+                    ? $item->permintaanCustom->berat_efektif
+                    : $item->produk->berat_gram;
 
-            return (int) $beratSatuan * (int) $item->jumlah;
+                return (int) $beratSatuan * (int) $item->jumlah;
             });
 
             if ($berat <= 0) {
@@ -638,7 +714,6 @@ class CheckoutController extends Controller
                     ]);
                 }
 
-                // Cari kurir dan layanan yang sama persis.
                 $layananValid = $layananTersedia->first(
                     function ($item) use ($pilihan) {
                         return strtolower($item['code'] ?? '') ===
@@ -662,7 +737,6 @@ class CheckoutController extends Controller
                     ]);
                 }
 
-                // Simpan nilai resmi yang dikembalikan API.
                 $hasil[$idUmkm] = [
                     'kode_kurir' => $layananValid['code'],
                     'nama_kurir' => $layananValid['name'] ?? '',

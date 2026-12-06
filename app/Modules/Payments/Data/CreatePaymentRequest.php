@@ -9,5 +9,6 @@ final readonly class CreatePaymentRequest
         public int $amount,
         public string $customerName,
         public string $customerEmail,
+        public string $finishUrl,
     ) {}
 }

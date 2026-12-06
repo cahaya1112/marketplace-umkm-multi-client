@@ -81,14 +81,14 @@
                 </a>
 
                 {{-- UMKM --}}
-                <a href="{{ route('pembeli.home') }}#umkm"
-                   class="flex shrink-0 items-center gap-1 hover:text-forest">
+                <a href="{{ route('umkm.publik.index') }}"
+   class="flex shrink-0 items-center gap-1 hover:text-forest {{ request()->routeIs('umkm.publik.*') ? 'font-semibold text-forest' : '' }}">
                     <x-gi name="store" class="h-3.5 w-3.5" />
                     UMKM
                 </a>
 
                 {{-- KATEGORI --}}
-                <a href="{{ route('pembeli.home') }}#kategori"
+                <a href="{{ route('katalog.index') }}"
                    class="flex shrink-0 items-center gap-1 hover:text-forest">
                     <x-gi name="tag" class="h-3.5 w-3.5" />
                     Kategori
@@ -114,7 +114,7 @@
                 @endif
 
                 {{-- BANTUAN --}}
-                <a href="{{ route('pembeli.home') }}#bantuan"
+                <a href="{{ route('pembeli.bantuan') }}"
                    class="flex shrink-0 items-center gap-1 hover:text-forest">
                     <x-gi name="help" class="h-3.5 w-3.5" />
                     Bantuan
@@ -219,19 +219,19 @@
                     </li>
 
                     <li>
-                        <a href="{{ route('pembeli.home') }}#umkm" class="hover:text-white">
+                        <a href="{{ route('umkm.publik.index') }}" class="hover:text-white">
                             UMKM
                         </a>
                     </li>
 
                     <li>
-                        <a href="{{ route('pembeli.home') }}#kategori" class="hover:text-white">
+                       <a href="{{ route('katalog.index') }}" class="hover:text-white">
                             Kategori
                         </a>
                     </li>
 
                     <li>
-                        <a href="{{ route('pembeli.home') }}#bantuan" class="hover:text-white">
+                        <a href="{{ route('pembeli.bantuan') }}" class="hover:text-white">
                             Bantuan
                         </a>
                     </li>

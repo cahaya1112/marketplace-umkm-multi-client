@@ -37,9 +37,14 @@ class MidtransGateway implements PaymentGateway
                     'order_id' => $request->orderId,
                     'gross_amount' => $request->amount,
                 ],
+
                 'customer_details' => [
                     'first_name' => $request->customerName,
                     'email' => $request->customerEmail,
+                ],
+
+                'callbacks' => [
+                    'finish' => $request->finishUrl,
                 ],
             ]);
 

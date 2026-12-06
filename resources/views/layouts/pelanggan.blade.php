@@ -76,13 +76,14 @@
         [
             'label' => 'UMKM',
             'icon' => 'store',
-            'href' => url('/#umkm'),
-            'active' => false,
+            'href' => route('umkm.publik.index'),
+            'active' => request()->routeIs('umkm.publik.*'),
         ],
         [
             'label' => 'Kategori',
             'icon' => 'tag',
-            'href' => url('/#kategori'),
+            'href' => route('katalog.index'),
+'active' => false,
             'active' => false,
         ],
         [
@@ -243,13 +244,13 @@
                 </li>
 
                 <li>
-                    <a href="{{ url('/#umkm') }}" class="hover:text-white">
+                    <a href="{{ route('umkm.publik.index') }}" class="hover:text-white">
                         UMKM
                     </a>
                 </li>
 
                 <li>
-                    <a href="{{ url('/#kategori') }}" class="hover:text-white">
+                    <a href="{{ route('katalog.index') }}" class="hover:text-white">
                         Kategori
                     </a>
                 </li>

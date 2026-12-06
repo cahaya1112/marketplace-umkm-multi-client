@@ -9,6 +9,9 @@ use App\Modules\Ordering\Controllers\AlamatPembeliController;
 use App\Modules\Ordering\Controllers\RiwayatPesananController;
 use App\Modules\Ordering\Controllers\BeliSekarangController;
 use App\Modules\Ordering\Controllers\PesananUmkmController;
+use App\Modules\Ordering\Controllers\ReturController;
+use App\Modules\Ordering\Controllers\ReturUmkmController;
+
 
 Route::middleware(['web', 'auth'])->group(function () {
 
@@ -108,5 +111,34 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::patch('/umkm/pesanan/{id}/status', [PesananUmkmController::class, 'updateStatus'])
         ->whereNumber('id')
         ->name('kelola.pesanan.update-status');
+
+            // Pengajuan Retur Pembeli
+    Route::get('/retur/{id}/ajukan', [ReturController::class, 'create'])
+        ->whereNumber('id')
+        ->name('retur.create');
+
+    Route::post('/retur/{id}', [ReturController::class, 'store'])
+        ->whereNumber('id')
+        ->name('retur.store');
+
+        Route::get('/retur-saya', [ReturController::class, 'index'])
+    ->name('retur.saya');
+
+            // Pengelolaan Retur UMKM
+    Route::get('/umkm/retur', [ReturUmkmController::class, 'index'])
+        ->name('kelola.retur.index');
+
+    Route::get('/umkm/retur/{id}', [ReturUmkmController::class, 'show'])
+        ->whereNumber('id')
+        ->name('kelola.retur.show');
+
+        Route::patch('/umkm/retur/{id}/{aksi}', [ReturUmkmController::class, 'keputusan'])
+    ->whereNumber('id')
+    ->whereIn('aksi', ['setujui', 'tolak'])
+    ->name('kelola.retur.keputusan');
+
+    Route::post('/retur/{id}/kirim-barang', [ReturController::class, 'kirimBarang'])
+    ->whereNumber('id')
+    ->name('retur.kirim-barang');
 
 });
