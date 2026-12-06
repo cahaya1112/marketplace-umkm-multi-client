@@ -164,18 +164,10 @@
                     Halo, {{ \Illuminate\Support\Str::words(auth()->user()->nama ?? 'Pelanggan', 1, '') }}
                 </a>
 
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-
-                    <button type="submit"
-                        class="flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 font-medium text-[#E8694A] transition hover:bg-red-50">
-
-                        <x-gi name="logout" class="h-3.5 w-3.5" />
-
-                        Keluar
-
-                    </button>
-                </form>
+                <a href="{{ route('pengaturan.index') }}"
+   class="rounded-lg border border-forest px-3 py-1.5 text-xs font-medium text-forest hover:bg-forest hover:text-white">
+    Setting
+</a>
 
             @endauth
 
