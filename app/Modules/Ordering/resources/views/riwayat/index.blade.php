@@ -11,17 +11,43 @@
     </p>
 </div>
 
+{{-- Navigasi kategori pesanan --}}
+<div class="mb-6 overflow-x-auto">
+    <div class="flex min-w-max gap-2 border-b border-[#E8DFC6] pb-2">
+        @foreach ($tabs as $key => $label)
+            <a href="{{ route('pesanan.saya', ['status' => $key]) }}"
+               class="rounded-lg px-4 py-2.5 text-sm font-medium transition
+                   {{ $statusAktif === $key
+                       ? 'bg-forest text-white'
+                       : 'bg-white text-gray-600 hover:bg-[#F4F0E5] hover:text-forest' }}">
+                {{ $label }}
+            </a>
+        @endforeach
+    </div>
+</div>
+
 @if ($pesanan->isEmpty())
     <div class="rounded-2xl border border-[#E8DFC6] bg-white p-10 text-center shadow-sm">
         <div class="mb-3 text-4xl">📦</div>
-        <h2 class="font-semibold text-ink">Belum Ada Pesanan</h2>
-        <p class="mt-2 text-sm text-gray-500">
-            Kamu belum memiliki pesanan. Yuk, temukan produk UMKM favoritmu!
-        </p>
-        <a href="{{ route('katalog.index') }}"
-           class="mt-5 inline-block rounded-lg bg-forest px-5 py-2.5 text-sm font-medium text-white hover:bg-forestdark">
-            Lihat Katalog
-        </a>
+
+        @if ($statusAktif === 'semua')
+            <h2 class="font-semibold text-ink">Belum Ada Pesanan</h2>
+            <p class="mt-2 text-sm text-gray-500">
+                Kamu belum memiliki pesanan. Yuk, temukan produk UMKM favoritmu!
+            </p>
+
+            <a href="{{ route('katalog.index') }}"
+               class="mt-5 inline-block rounded-lg bg-forest px-5 py-2.5 text-sm font-medium text-white hover:bg-forestdark">
+                Lihat Katalog
+            </a>
+        @else
+            <h2 class="font-semibold text-ink">
+                Belum Ada Pesanan {{ $tabs[$statusAktif] }}
+            </h2>
+            <p class="mt-2 text-sm text-gray-500">
+                Belum ada transaksi dalam kategori ini.
+            </p>
+        @endif
     </div>
 @else
     <div class="space-y-4">
@@ -69,9 +95,22 @@
                                 </div>
                             @endforeach
 
-                            <p class="mt-2 text-xs text-gray-500">
-                                Status: {{ str_replace('_', ' ', $sub->status_sub_pesanan) }}
-                            </p>
+                            <div class="mt-3">
+                                @php
+                                    $statusBadge = match ($sub->status_sub_pesanan) {
+                                        'MENUNGGU_PEMBAYARAN' => 'bg-amber-100 text-amber-800 border-amber-300',
+                                        'DIPROSES' => 'bg-blue-100 text-blue-800 border-blue-300',
+                                        'DIKIRIM' => 'bg-violet-100 text-violet-800 border-violet-300',
+                                        'SELESAI' => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                                        'DIBATALKAN' => 'bg-red-100 text-red-800 border-red-300',
+                                        default => 'bg-gray-100 text-gray-700 border-gray-300',
+                                    };
+                                @endphp
+
+                                <span class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold {{ $statusBadge }}">
+                                    {{ str_replace('_', ' ', $sub->status_sub_pesanan) }}
+                                </span>
+                            </div>
                         </div>
                     @endforeach
                 </div>
