@@ -57,4 +57,13 @@ class SubPesanan extends Model
             'id_sub_pesanan'
         );
     }
+
+    public function riwayatPengiriman(): HasMany
+    {
+        return $this->hasMany(
+            RiwayatPengiriman::class,
+            'id_sub_pesanan',
+            'id_sub_pesanan'
+        )->orderBy('waktu_status', 'asc');
+    }
 }
