@@ -177,6 +177,48 @@
                             <span class="font-medium text-gray-700">
                                 Rp{{ number_format($sub->biaya_pengiriman ?? 0, 0, ',', '.') }}
                             </span>
+
+                            @if ($sub->riwayatPengiriman->isNotEmpty())
+                                <div class="mt-5 border-t border-gray-200 pt-4">
+                                    <h4 class="mb-4 font-semibold text-gray-800">
+                                        Lacak Pengiriman
+                                    </h4>
+
+                                    <div class="space-y-4">
+                                        @foreach ($sub->riwayatPengiriman as $riwayat)
+                                            <div class="flex gap-3">
+                                                <div class="flex flex-col items-center">
+                                                    <div class="h-3 w-3 rounded-full bg-green-500"></div>
+                                                    @if (!$loop->last)
+                                                        <div class="mt-1 h-full w-0.5 bg-gray-200"></div>
+                                                    @endif
+                                                </div>
+
+                                                <div class="pb-3">
+                                                    <p class="text-sm font-semibold text-gray-800">
+                                                        {{ str_replace('_', ' ', $riwayat->status_pengiriman) }}
+                                                    </p>
+
+                                                    <p class="mt-1 text-sm text-gray-600">
+                                                        {{ $riwayat->keterangan }}
+                                                    </p>
+
+                                                    @if ($riwayat->lokasi)
+                                                        <p class="mt-1 text-xs text-gray-500">
+                                                            Lokasi: {{ $riwayat->lokasi }}
+                                                        </p>
+                                                    @endif
+
+                                                    <p class="mt-1 text-xs text-gray-400">
+                                                        {{ $riwayat->waktu_status->format('d M Y, H:i') }}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+
                         </div>
                     </div>
                 </div>
