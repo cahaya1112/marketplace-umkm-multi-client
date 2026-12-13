@@ -35,6 +35,13 @@ class KeranjangValidationTest extends BaseTestCase
             $table->integer('batas_minimum')->default(0);
         });
 
+        // Tabel relasi custom dibutuhkan oleh KeranjangController saat
+        // memeriksa apakah item keranjang merupakan pesanan custom.
+        Schema::create('permintaan_custom', function (Blueprint $table) {
+            $table->increments('id_custom');
+            $table->unsignedInteger('id_keranjang_item')->nullable();
+        });
+
         // Data awal untuk pengujian.
         DB::table('keranjang')->insert([
             'id_keranjang' => 1,

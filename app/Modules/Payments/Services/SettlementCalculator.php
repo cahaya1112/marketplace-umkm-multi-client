@@ -35,6 +35,7 @@ class SettlementCalculator
             ->join('pembayaran as pb', 'pb.id_pesanan', '=', 'p.id_pesanan')
             ->where('sp.id_sub_pesanan', $idSubPesanan)
             ->where('pb.status_pembayaran', 'PAID')
+            ->where('pb.metode_pembayaran', 'MIDTRANS')
             ->where('sp.status_sub_pesanan', '<>', 'DIBATALKAN')
             ->select([
                 'sp.id_sub_pesanan',
@@ -59,6 +60,8 @@ class SettlementCalculator
         // Pembulatan ke Rupiah terdekat. Biaya gateway tidak mengurangi hak UMKM.
         $komisi = intdiv(($subtotalBarang * $commissionBasisPoints) + 5000, 10000);
         $hakUmkm = $subtotalBarang - $komisi;
+        $biayaPengiriman = (int) ($subPesanan->biaya_pengiriman ?? 0);
+        $totalHakUmkm = $hakUmkm + $biayaPengiriman;
 
         return [
             'id_pembayaran' => (int) $subPesanan->id_pembayaran,
@@ -71,7 +74,9 @@ class SettlementCalculator
             'komisi_basis_points' => $commissionBasisPoints,
             'komisi_marketplace' => $komisi,
             'hak_umkm' => $hakUmkm,
-            'biaya_pengiriman' => (int) ($subPesanan->biaya_pengiriman ?? 0),
+            'biaya_pengiriman' => $biayaPengiriman,
+            'total_hak_umkm' => $totalHakUmkm,
+            'total_dana_dibayar' => $subtotalBarang + $biayaPengiriman,
             'biaya_gateway_dibebankan_ke_umkm' => 0,
             'status' => 'PRATINJAU_BELUM_DICATAT',
         ];

@@ -1,16 +1,6 @@
 @php
     $fotoNav = $pengguna->foto_profil ? asset('storage/' . $pengguna->foto_profil) : null;
     $inisialNav = mb_strtoupper(mb_substr($pengguna->nama, 0, 1));
-
-    $itemNav = [
-        ['Profil Saya', route('profil.edit'), request()->routeIs('profil.edit', 'profil.update', 'profil.foto.*')],
-        ['Keamanan', route('profil.keamanan'), request()->routeIs('profil.keamanan', 'profil.password')],
-    ];
-
-    // Alamat Saya hanya untuk pembeli, dan baru muncul kalau halamannya sudah dibuat.
-    if ($pengguna->isPembeli() && Route::has('profil.alamat')) {
-        $itemNav[] = ['Alamat Saya', route('profil.alamat'), request()->routeIs('profil.alamat*')];
-    }
 @endphp
 
 <nav class="rounded-2xl bg-white p-3 shadow-sm md:w-64 md:shrink-0">
@@ -24,19 +14,14 @@
         </div>
         <div class="min-w-0">
             <p class="truncate text-sm font-semibold">{{ $pengguna->nama }}</p>
-            <p class="truncate text-xs text-slate-500">Pengaturan akun</p>
+            <p class="truncate text-xs text-slate-500">{{ $pengguna->isPembeli() ? 'Profil Saya' : 'Pengaturan akun' }}</p>
         </div>
     </div>
 
-    @foreach ($itemNav as [$label, $url, $aktif])
-        <a href="{{ $url }}"
-           class="mb-1 block rounded-lg px-3 py-2 text-sm font-medium {{ $aktif ? 'bg-[#3E5D3C] text-white' : 'hover:bg-[#E3D9BF]/60' }}">{{ $label }}</a>
-    @endforeach
-
     @if ($pengguna->isPembeli())
-        <form method="POST" action="{{ route('logout') }}" class="mt-3 border-t border-[#E3D9BF] pt-3">
-            @csrf
-            <button type="submit" class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-500 hover:bg-red-50">Keluar</button>
-        </form>
+        <a href="{{ route('pengaturan.index') }}" class="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-[#E3D9BF]/60">← Kembali ke Pengaturan</a>
+    @else
+        <a href="{{ route('profil.edit') }}" class="mb-1 block rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('profil.edit', 'profil.update', 'profil.foto.*') ? 'bg-[#3E5D3C] text-white' : 'hover:bg-[#E3D9BF]/60' }}">Profil Saya</a>
+        <a href="{{ route('profil.keamanan') }}" class="block rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('profil.keamanan', 'profil.password') ? 'bg-[#3E5D3C] text-white' : 'hover:bg-[#E3D9BF]/60' }}">Keamanan</a>
     @endif
 </nav>

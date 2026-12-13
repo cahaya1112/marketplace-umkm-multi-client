@@ -4,6 +4,7 @@ namespace App\Modules\Payments\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Payments\Models\Pembayaran;
+use App\Modules\Payments\Services\SettlementLedgerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -144,7 +145,7 @@ class PaymentController extends Controller
                 return 'AMOUNT_MISMATCH';
             }
 
-            // Notifikasi berulang tidak boleh menurunkan status PAID.
+            // Status PAID bersifat final: notifikasi lama tidak boleh menurunkannya.
             if ($pembayaran->status_pembayaran === 'PAID') {
                 $pembayaran->payload_notifikasi = $data;
 
@@ -153,6 +154,26 @@ class PaymentController extends Controller
                     ?? $pembayaran->id_transaksi_gateway;
 
                 $pembayaran->save();
+
+                return 'OK';
+            }
+
+            // FAILED dan EXPIRED tidak boleh mundur ke PENDING akibat
+            // notifikasi lama yang datang terlambat. Namun, transisi ke PAID
+            // tetap diizinkan untuk mengakomodasi konfirmasi settlement sah.
+            if (
+                in_array(
+                    $pembayaran->status_pembayaran,
+                    ['FAILED', 'EXPIRED'],
+                    true
+                )
+                && $statusPembayaran !== 'PAID'
+            ) {
+                Log::info('Notifikasi Midtrans lama diabaikan karena status pembayaran sudah final.', [
+                    'order_id' => $data['order_id'],
+                    'status_database' => $pembayaran->status_pembayaran,
+                    'status_gateway' => $statusGateway,
+                ]);
 
                 return 'OK';
             }
@@ -192,6 +213,10 @@ class PaymentController extends Controller
                     ->update([
                         'status_sub_pesanan' => 'DIPROSES',
                     ]);
+                // Catat alokasi settlement ke Ledger dalam transaksi webhook yang sama.
+                // COD tidak melalui webhook ini dan tidak dicatat sebagai kas diterima.
+                app(SettlementLedgerService::class)
+                    ->catatDanaDitahanUntukPembayaran((int) $pembayaran->id_pembayaran);
             }
 
             Log::info('Status pembayaran Midtrans diperbarui.', [

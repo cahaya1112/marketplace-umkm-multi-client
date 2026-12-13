@@ -5,6 +5,7 @@ namespace App\Modules\Ordering\Controllers;
 use App\Modules\Catalog\Controllers\KelolaController;
 use App\Modules\Ordering\Models\SubPesanan;
 use App\Modules\Ordering\Models\RiwayatPengiriman;
+use App\Modules\Payments\Services\SettlementReleaseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -132,6 +133,17 @@ class PesananUmkmController extends KelolaController
                     'waktu_status' => now(),
                     'sumber_data' => 'MANUAL',
                 ]);
+
+                // Lepaskan dana yang sebelumnya ditahan hanya untuk pembayaran Midtrans PAID.
+                // Pencatatan jurnal berlangsung dalam transaksi yang sama dengan perubahan status.
+                if (
+                    $pembayaran &&
+                    $pembayaran->metode_pembayaran === 'MIDTRANS' &&
+                    $pembayaran->status_pembayaran === 'PAID'
+                ) {
+                    app(SettlementReleaseService::class)
+                        ->lepaskanDanaUntukSubPesanan((int) $subPesanan->id_sub_pesanan);
+                }
 
                 // Pembayaran COD adalah pembayaran pada level pesanan induk.
                 // Tandai PAID hanya jika semua subpesanan pada pesanan induk selesai.

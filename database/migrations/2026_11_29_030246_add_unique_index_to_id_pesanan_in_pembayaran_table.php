@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -17,25 +16,15 @@ return new class extends Migration
             );
         }
 
-        // Periksa apakah UNIQUE index khusus id_pesanan sudah ada
-        $uniqueIndex = DB::selectOne("
-            SELECT INDEX_NAME
-            FROM information_schema.STATISTICS
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = 'pembayaran'
-            GROUP BY INDEX_NAME
-            HAVING COUNT(*) = 1
-               AND SUM(
-                   CASE
-                       WHEN COLUMN_NAME = 'id_pesanan'
-                        AND NON_UNIQUE = 0
-                       THEN 1
-                       ELSE 0
-                   END
-               ) = 1
-        ");
+        // Periksa UNIQUE index dengan API Schema agar kompatibel
+        // dengan MySQL maupun SQLite pada lingkungan pengujian.
+        $hasUniqueIndex = collect(Schema::getIndexes('pembayaran'))
+            ->contains(function (array $index): bool {
+                return ($index['unique'] ?? false) === true
+                    && ($index['columns'] ?? []) === ['id_pesanan'];
+            });
 
-        if ($uniqueIndex) {
+        if ($hasUniqueIndex) {
             return;
         }
 

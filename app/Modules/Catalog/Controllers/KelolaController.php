@@ -9,22 +9,41 @@ use Illuminate\Support\Str;
 
 abstract class KelolaController
 {
-    // Mengambil UMKM milik pengguna yang login. id_umkm TIDAK pernah diambil dari
-    // input pengguna (NFR-MC-04). Selain ADMIN_UMKM akan ditolak (NFR-MC-06).
+    /**
+     * Mengambil UMKM milik pengguna yang sedang login.
+     */
     protected function umkmSaya(): Umkm
     {
         $user = auth()->user();
 
-        abort_unless($user && $user->isAdminUmkm(), 403, 'Hanya Admin UMKM yang dapat mengakses halaman ini.');
+        abort_unless(
+            $user && $user->isAdminUmkm(),
+            403,
+            'Hanya Admin UMKM yang dapat mengakses halaman ini.'
+        );
 
         $umkm = $user->umkm;
-        abort_unless($umkm, 403, 'Akun ini belum terhubung dengan UMKM.');
+
+        abort_unless(
+            $umkm,
+            403,
+            'Akun ini belum terhubung dengan UMKM.'
+        );
+
+        abort_unless(
+            $umkm->status === 'AKTIF',
+            403,
+            'UMKM Anda belum aktif. Silakan menunggu persetujuan Super Admin.'
+        );
 
         return $umkm;
     }
 
-    protected function simpanFile(Request $request, string $field, string $folder): ?string
-    {
+    protected function simpanFile(
+        Request $request,
+        string $field,
+        string $folder
+    ): ?string {
         return $request->hasFile($field)
             ? $request->file($field)->store($folder, 'public')
             : null;
@@ -32,7 +51,10 @@ abstract class KelolaController
 
     protected function hapusFile(?string $path): void
     {
-        if ($path && ! Str::startsWith($path, ['http://', 'https://'])) {
+        if (
+            $path &&
+            ! Str::startsWith($path, ['http://', 'https://'])
+        ) {
             Storage::disk('public')->delete($path);
         }
     }

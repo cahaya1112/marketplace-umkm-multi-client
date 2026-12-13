@@ -83,9 +83,9 @@
         </div>
     @endforelse
 
-    <a href="{{ route('keranjang.index') }}"
-       class="inline-block mt-5 text-green-800">
-        ← Kembali ke keranjang
+    <a href="{{ route('pengaturan.index') }}"
+       class="inline-block mt-5 text-green-800 hover:underline">
+        ← Kembali ke pengaturan
     </a>
 </div>
 @endsection

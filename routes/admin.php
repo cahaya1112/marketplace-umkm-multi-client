@@ -6,6 +6,9 @@ use App\Http\Controllers\Admin\MonitoringProdukController;
 use App\Http\Controllers\Admin\PenggunaAdminUmkmController;
 use App\Http\Controllers\Admin\UmkmController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\Admin\LedgerController;
+use App\Http\Controllers\Admin\PencairanController;
+use App\Http\Controllers\Admin\SettlementController;
 use Illuminate\Support\Facades\Route;
 
 // Semua route di file ini sudah berada di bawah prefix admin
@@ -29,6 +32,17 @@ Route::post('/kategori', [KategoriController::class, 'store'])->name('kategori.s
 Route::put('/kategori/{kategori}', [KategoriController::class, 'update'])->name('kategori.update');
 Route::delete('/kategori/{kategori}', [KategoriController::class, 'destroy'])->name('kategori.destroy');
 
+// Buku Besar (Ledger) Super Admin
+Route::get('/ledger', [LedgerController::class, 'index'])
+    ->name('ledger.index');
+
 // Monitoring produk & laporan penjualan
 Route::get('/monitoring-produk', [MonitoringProdukController::class, 'index'])->name('produk.index');
 Route::get('/laporan-penjualan', [LaporanPenjualanController::class, 'index'])->name('laporan.index');
+// Laporan settlement platform dan per-UMKM
+Route::get('/settlement', [SettlementController::class, 'index'])->name('settlement.index');
+
+// Pengelolaan pengajuan pencairan UMKM
+Route::get('/pencairan', [PencairanController::class, 'index'])->name('pencairan.index');
+Route::post('/pencairan/{id}/proses', [PencairanController::class, 'proses'])->name('pencairan.proses');
+Route::post('/pencairan/{id}/dibayarkan', [PencairanController::class, 'tandaiDibayarkan'])->name('pencairan.dibayarkan');

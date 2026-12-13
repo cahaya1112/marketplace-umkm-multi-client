@@ -32,10 +32,12 @@ class ProfilController
         'password.min'                   => 'Password baru minimal 8 karakter.',
     ];
 
-    // Tombol "Setting" di navbar mengarah ke sini, lalu diteruskan ke Profil Saya.
+    // Halaman pengaturan pembeli menjadi pusat akses alamat, keamanan, profil, dan keluar.
     public function pengaturan()
     {
-        return redirect()->route('profil.edit');
+        abort_unless(auth()->user()?->isPembeli(), 403);
+
+        return view('catalog::profil.pengaturan', ['pengguna' => auth()->user()]);
     }
 
     public function edit()

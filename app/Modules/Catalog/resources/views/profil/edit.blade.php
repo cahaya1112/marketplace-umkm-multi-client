@@ -15,8 +15,8 @@
 
 @section('content')
 <div class="max-w-5xl {{ $pengguna->isPembeli() ? 'mx-auto' : '' }}">
-    <h1 class="text-3xl font-bold">Pengaturan Akun</h1>
-    <p class="mb-6 mt-1 text-sm text-slate-600">Kelola informasi profil kamu.</p>
+    <h1 class="text-3xl font-bold">Profil Saya</h1>
+    <p class="mb-6 mt-1 text-sm text-slate-600">Kelola informasi pribadi dan kontak akun kamu.</p>
 
     @if (session('sukses'))
         <div class="mb-4 rounded-xl bg-emerald-100 px-4 py-3 text-sm text-emerald-800">{{ session('sukses') }}</div>

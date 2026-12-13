@@ -35,6 +35,7 @@ class MidtransGatewayTest extends TestCase
                 amount: 150000,
                 customerName: 'Pembeli Test',
                 customerEmail: 'test@example.com',
+                finishUrl: 'http://localhost:8000/payment/finish',
             )
         );
 
@@ -78,6 +79,7 @@ class MidtransGatewayTest extends TestCase
                 amount: 150000,
                 customerName: 'Pembeli Test',
                 customerEmail: 'test@example.com',
+                finishUrl: 'http://localhost:8000/payment/finish',
             )
         );
     }

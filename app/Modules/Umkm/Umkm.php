@@ -9,11 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Umkm extends Model
 {
-    // Perubahan data UMKM (tambah, verifikasi/ubah status, hapus) masuk audit log.
     use DicatatAuditLog;
 
     protected $table = 'umkm';
+
     protected $primaryKey = 'id_umkm';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -25,6 +26,7 @@ class Umkm extends Model
         'kontak',
         'gambar_logo',
         'status',
+        'catatan_verifikasi',
     ];
 
     public function pengguna(): BelongsTo

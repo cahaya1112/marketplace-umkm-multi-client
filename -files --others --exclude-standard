@@ -1,0 +1,18 @@
+warning: in the working copy of 'tests/Unit/MidtransGatewayTest.php', CRLF will be replaced by LF the next time Git touches it
+ app/Actions/Fortify/CreateNewUser.php              | 157 [32m+++++++[m[31m-[m
+ app/Http/Middleware/EnsureUmkmAccess.php           |  39 [32m+[m[31m-[m
+ .../Catalog/Controllers/KelolaController.php       |  38 [32m+[m[31m-[m
+ .../Ordering/Controllers/PesananUmkmController.php |  12 [32m+[m
+ .../Payments/Controllers/PaymentController.php     |   5 [32m+[m
+ app/Modules/Umkm/Umkm.php                          |   6 [32m+[m[31m-[m
+ app/Providers/FortifyServiceProvider.php           |  54 [32m+[m[31m--[m
+ app/Support/MenuSuperAdmin.php                     |  81 [32m+++[m[31m-[m
+ ...ggu_persetujuan_to_permintaan_custom_status.php |  31 [32m+[m[31m-[m
+ ...que_index_to_id_pesanan_in_pembayaran_table.php |   1 [31m-[m
+ ...2_07_054219_create_riwayat_pengiriman_table.php |   1 [31m-[m
+ resources/views/pages/auth/register.blade.php      | 431 [32m++++++++++++++++++++[m[31m-[m
+ routes/admin.php                                   |  12 [32m+[m[31m-[m
+ routes/umkm.php                                    |   6 [32m+[m[31m-[m
+ routes/web.php                                     |  41 [32m+[m[31m-[m
+ tests/Unit/MidtransGatewayTest.php                 |   2 [32m+[m
+ 16 files changed, 796 insertions(+), 121 deletions(-)

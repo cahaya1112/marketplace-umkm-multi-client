@@ -14,6 +14,8 @@ class RiwayatPesananController extends Controller
      */
     public function index()
     {
+        abort_unless(auth()->user()?->isPembeli(), 403);
+
         $daftarStatus = [
             'semua' => null,
             'belum_bayar' => 'MENUNGGU_PEMBAYARAN',
@@ -109,7 +111,9 @@ class RiwayatPesananController extends Controller
      */
     public function detail($id)
     {
-            $pesanan = Pesanan::with([
+        abort_unless(auth()->user()?->isPembeli(), 403);
+
+        $pesanan = Pesanan::with([
                 'subPesanan.umkm',
                 'subPesanan.detail',
                 'subPesanan.riwayatPengiriman',

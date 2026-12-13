@@ -1,73 +1,29 @@
 @extends('catalog::kelola.layout')
-
 @section('title', 'Laporan Settlement')
-
 @section('content')
-<div class="mb-6 flex flex-wrap items-start justify-between gap-3">
-    <div>
-        <h1 class="text-2xl font-semibold">Laporan Settlement</h1>
-        <p class="mt-1 text-sm text-gray-600">Pratinjau pembagian hasil penjualan UMKM setelah komisi marketplace 5%.</p>
+<div class="mx-auto max-w-7xl space-y-6">
+    <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wider text-forest">Keuangan UMKM</p><h1 class="mt-1 text-2xl font-bold">Laporan Settlement</h1><p class="mt-1 text-sm text-gray-600">Ringkasan pembagian hasil penjualan, ongkir, dan saldo pencairan.</p></div><a href="{{ route('umkm.pencairan.index', ['umkm' => $umkm->id_umkm]) }}" class="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white">Ajukan pencairan</a></div>
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Pembayaran Midtrans masuk ke ledger dan dapat menjadi saldo setelah pesanan selesai. COD ditampilkan sebagai laporan penjualan terpisah karena dana diterima melalui kurir/UMKM dan tidak otomatis dianggap sebagai kas marketplace atau saldo pencairan.</div>
+    <form method="GET" action="{{ route('kelola.laporan-settlement.index') }}" class="flex flex-wrap items-end gap-3 rounded-xl bg-white p-4 shadow-sm">
+        <label class="text-xs font-medium text-gray-600">Dari tanggal<input type="date" name="dari" value="{{ $f['dari'] ?? '' }}" class="mt-1 block rounded-lg border-gray-300 text-sm"></label>
+        <label class="text-xs font-medium text-gray-600">Sampai tanggal<input type="date" name="sampai" value="{{ $f['sampai'] ?? '' }}" class="mt-1 block rounded-lg border-gray-300 text-sm"></label>
+        <label class="text-xs font-medium text-gray-600">Metode pembayaran<select name="metode" class="mt-1 block rounded-lg border-gray-300 text-sm"><option value="SEMUA" @selected(($f['metode'] ?? 'SEMUA')==='SEMUA')>Semua</option><option value="MIDTRANS" @selected(($f['metode'] ?? '')==='MIDTRANS')>Midtrans</option><option value="COD" @selected(($f['metode'] ?? '')==='COD')>COD</option></select></label>
+        <button class="rounded-lg bg-forest px-4 py-2 text-sm font-medium text-white">Terapkan</button><a href="{{ route('kelola.laporan-settlement.index') }}" class="rounded-lg border border-gray-300 px-4 py-2 text-sm">Reset</a>
+    </form>
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        @foreach([['Sub-pesanan dibayar',number_format((int)$ringkasan->jumlah_sub_pesanan,0,',','.')],['Penjualan produk','Rp'.number_format((int)$ringkasan->total_penjualan_barang,0,',','.')],['Komisi marketplace (5%)','Rp'.number_format((int)$ringkasan->total_komisi,0,',','.')],['Ongkir untuk UMKM','Rp'.number_format((int)$ringkasan->total_ongkir,0,',','.')]] as $k)<div class="rounded-xl bg-white p-4 shadow-sm"><p class="text-xs text-gray-500">{{ $k[0] }}</p><p class="mt-2 text-xl font-bold">{{ $k[1] }}</p></div>@endforeach
     </div>
-    <span class="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800">PRATINJAU — BELUM DICATAT</span>
-</div>
-
-<div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-    Data di halaman ini merupakan perhitungan pratinjau dari sub-pesanan yang pembayarannya sudah <strong>PAID</strong>.
-    Ini belum membuktikan dana telah ditransfer atau settlement telah dicatat ke ledger.
-</div>
-
-<form method="GET" action="{{ route('kelola.laporan-settlement.index') }}" class="mb-6 flex flex-wrap items-end gap-3 rounded-xl bg-white p-4 shadow-sm">
-    <div>
-        <label for="dari" class="mb-1 block text-xs font-medium text-gray-600">Dari tanggal pembayaran</label>
-        <input id="dari" type="date" name="dari" value="{{ $f['dari'] ?? '' }}" class="rounded-lg border-gray-300 text-sm">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-xl bg-white p-4 shadow-sm"><p class="text-xs text-gray-500">Hak UMKM (95% + ongkir)</p><p class="mt-2 text-xl font-bold text-forest">Rp{{ number_format((int)$ringkasan->total_hak_umkm,0,',','.') }}</p></div>
+        <div class="rounded-xl bg-white p-4 shadow-sm"><p class="text-xs text-gray-500">Saldo ditahan (Midtrans)</p><p class="mt-2 text-xl font-bold">Rp{{ number_format((float)($saldo->ditahan ?? 0),0,',','.') }}</p></div>
+        <div class="rounded-xl bg-white p-4 shadow-sm"><p class="text-xs text-gray-500">Saldo tersedia setelah pengajuan</p><p class="mt-2 text-xl font-bold text-forest">Rp{{ number_format($saldoTersedia,0,',','.') }}</p></div>
+        <div class="rounded-xl bg-white p-4 shadow-sm"><p class="text-xs text-gray-500">Sudah dicairkan</p><p class="mt-2 text-xl font-bold">Rp{{ number_format((float)($pengajuan->sudah_dicairkan ?? 0),0,',','.') }}</p></div>
     </div>
-    <div>
-        <label for="sampai" class="mb-1 block text-xs font-medium text-gray-600">Sampai tanggal</label>
-        <input id="sampai" type="date" name="sampai" value="{{ $f['sampai'] ?? '' }}" class="rounded-lg border-gray-300 text-sm">
-    </div>
-    <button type="submit" class="rounded-lg bg-forest px-4 py-2 text-sm font-medium text-white">Terapkan</button>
-    <a href="{{ route('kelola.laporan-settlement.index') }}" class="rounded-lg border border-gray-300 px-4 py-2 text-sm">Reset</a>
-    @error('sampai') <p class="w-full text-xs text-red-600">{{ $message }}</p> @enderror
-</form>
-
-<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    <div class="rounded-xl bg-white p-4 shadow-sm"><p class="text-xs text-gray-500">Sub-pesanan dibayar</p><p class="mt-2 text-2xl font-semibold">{{ number_format((int) $ringkasan->jumlah_sub_pesanan, 0, ',', '.') }}</p></div>
-    <div class="rounded-xl bg-white p-4 shadow-sm"><p class="text-xs text-gray-500">Total penjualan barang</p><p class="mt-2 text-xl font-semibold">Rp{{ number_format((int) $ringkasan->total_penjualan_barang, 0, ',', '.') }}</p></div>
-    <div class="rounded-xl bg-white p-4 shadow-sm"><p class="text-xs text-gray-500">Komisi marketplace (5%)</p><p class="mt-2 text-xl font-semibold">Rp{{ number_format((int) $ringkasan->total_komisi, 0, ',', '.') }}</p></div>
-    <div class="rounded-xl bg-white p-4 shadow-sm"><p class="text-xs text-gray-500">Pratinjau hak UMKM</p><p class="mt-2 text-xl font-semibold text-forest">Rp{{ number_format((int) $ringkasan->total_hak_umkm, 0, ',', '.') }}</p></div>
-</div>
-
-<div class="overflow-hidden rounded-xl bg-white shadow-sm">
-    <div class="border-b border-gray-100 px-4 py-4"><h2 class="font-semibold">Rincian per sub-pesanan</h2></div>
-    <div class="overflow-x-auto">
-        <table class="min-w-full text-left text-sm">
-            <thead class="bg-gray-50 text-xs uppercase text-gray-500">
-                <tr>
-                    <th class="px-4 py-3">Tanggal bayar</th><th class="px-4 py-3">Kode pesanan</th><th class="px-4 py-3">Sub-pesanan</th>
-                    <th class="px-4 py-3 text-right">Subtotal barang</th><th class="px-4 py-3 text-right">Komisi 5%</th><th class="px-4 py-3 text-right">Hak UMKM</th><th class="px-4 py-3">Status</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-                @forelse ($transaksi as $item)
-                    @php
-                        $komisi = intdiv(((int) $item->subtotal_barang * $komisiBasisPoints) + 5000, 10000);
-                        $hakUmkm = (int) $item->subtotal_barang - $komisi;
-                    @endphp
-                    <tr>
-                        <td class="whitespace-nowrap px-4 py-3">{{ $item->waktu_bayar ? \Illuminate\Support\Carbon::parse($item->waktu_bayar)->format('d/m/Y H:i') : '-' }}</td>
-                        <td class="whitespace-nowrap px-4 py-3">{{ $item->kode_pesanan }}</td>
-                        <td class="px-4 py-3">#{{ $item->id_sub_pesanan }}</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-right">Rp{{ number_format((int) $item->subtotal_barang, 0, ',', '.') }}</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-right">Rp{{ number_format($komisi, 0, ',', '.') }}</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-right font-semibold">Rp{{ number_format($hakUmkm, 0, ',', '.') }}</td>
-                        <td class="px-4 py-3"><span class="rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800">Pratinjau</span></td>
-                    </tr>
-                @empty
-                    <tr><td colspan="7" class="px-4 py-10 text-center text-gray-500">Belum ada sub-pesanan dengan pembayaran berhasil pada periode ini.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    <div class="border-t border-gray-100 px-4 py-3">{{ $transaksi->links() }}</div>
+    <div class="grid gap-4 sm:grid-cols-2"><div class="rounded-xl border border-blue-100 bg-blue-50 p-4"><p class="text-xs text-blue-700">Penjualan Midtrans (tercatat melalui ledger)</p><p class="mt-1 text-lg font-bold text-blue-900">Rp{{ number_format((int)$ringkasan->penjualan_midtrans,0,',','.') }}</p></div><div class="rounded-xl border border-amber-100 bg-amber-50 p-4"><p class="text-xs text-amber-700">Penjualan COD (di luar saldo ledger)</p><p class="mt-1 text-lg font-bold text-amber-900">Rp{{ number_format((int)$ringkasan->penjualan_cod,0,',','.') }}</p><p class="mt-1 text-xs text-amber-800">{{ (int)$ringkasan->jumlah_cod }} sub-pesanan COD</p></div></div>
+    <div class="overflow-hidden rounded-xl bg-white shadow-sm"><div class="border-b px-4 py-4"><h2 class="font-semibold">Rincian transaksi per sub-pesanan</h2></div><div class="overflow-x-auto"><table class="min-w-full text-left text-sm"><thead class="bg-gray-50 text-xs uppercase text-gray-500"><tr><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Pesanan</th><th class="px-4 py-3">Metode</th><th class="px-4 py-3 text-right">Produk</th><th class="px-4 py-3 text-right">Komisi</th><th class="px-4 py-3 text-right">Ongkir</th><th class="px-4 py-3 text-right">Hak UMKM</th><th class="px-4 py-3">Keterangan</th></tr></thead><tbody class="divide-y divide-gray-100">
+    @forelse($transaksi as $item)@php $komisi = intdiv(((int)$item->subtotal_barang * $komisiBasisPoints) + 5000,10000); $hak = (int)$item->subtotal_barang - $komisi + (int)$item->biaya_pengiriman; @endphp
+    <tr><td class="whitespace-nowrap px-4 py-3">{{ $item->waktu_bayar ? \Illuminate\Support\Carbon::parse($item->waktu_bayar)->format('d/m/Y H:i') : '-' }}</td><td class="px-4 py-3">{{ $item->kode_pesanan }}<div class="text-xs text-gray-500">Sub #{{ $item->id_sub_pesanan }}</div></td><td class="px-4 py-3">{{ $item->metode_pembayaran }}</td><td class="whitespace-nowrap px-4 py-3 text-right">Rp{{ number_format((int)$item->subtotal_barang,0,',','.') }}</td><td class="whitespace-nowrap px-4 py-3 text-right">Rp{{ number_format($komisi,0,',','.') }}</td><td class="whitespace-nowrap px-4 py-3 text-right">Rp{{ number_format((int)$item->biaya_pengiriman,0,',','.') }}</td><td class="whitespace-nowrap px-4 py-3 text-right font-semibold">Rp{{ number_format($hak,0,',','.') }}</td><td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs {{ $item->metode_pembayaran==='COD'?'bg-amber-100 text-amber-800':'bg-green-100 text-green-800' }}">{{ $item->metode_pembayaran==='COD'?'Di luar ledger':'Ledger Midtrans' }}</span></td></tr>
+    @empty<tr><td colspan="8" class="px-4 py-10 text-center text-gray-500">Belum ada transaksi dibayar pada periode ini.</td></tr>@endforelse
+    </tbody></table></div><div class="border-t px-4 py-3">{{ $transaksi->links() }}</div></div>
 </div>
 @endsection
