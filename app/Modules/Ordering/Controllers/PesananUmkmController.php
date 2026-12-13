@@ -25,7 +25,10 @@ class PesananUmkmController extends KelolaController
             ->orderByDesc('id_sub_pesanan')
             ->paginate(10);
 
-        return view('ordering::umkm.pesanan.index', compact('umkm', 'subPesanan'));
+        return view(
+            'ordering::umkm.pesanan.index',
+            compact('umkm', 'subPesanan')
+        );
     }
 
     /**
@@ -36,31 +39,43 @@ class PesananUmkmController extends KelolaController
         $umkm = $this->umkmSaya();
 
         $subPesanan = SubPesanan::query()
-            ->with(['pesanan.pengguna', 'pesanan.pembayaran', 'detail'])
+            ->with([
+                'pesanan.pengguna',
+                'pesanan.pembayaran',
+                'detail',
+            ])
             ->where('id_umkm', $umkm->id_umkm)
             ->findOrFail($id);
 
-        return view('ordering::umkm.pesanan.show', compact('umkm', 'subPesanan'));
+        return view(
+            'ordering::umkm.pesanan.show',
+            compact('umkm', 'subPesanan')
+        );
     }
 
     /**
      * Perubahan status pasca-checkout:
-     * DIPROSES -> DIKIRIM (wajib resi)
+     * DIPROSES -> DIKIRIM
      * DIKIRIM -> SELESAI
-     *
-     * Status MENUNGGU_PEMBAYARAN tidak diubah dari halaman ini.
-     * Status tersebut harus berubah melalui alur pembayaran/webhook.
      */
     public function updateStatus(Request $request, int $id)
     {
         $umkm = $this->umkmSaya();
 
         $data = $request->validate([
-            'status_sub_pesanan' => ['required', 'in:DIKIRIM,SELESAI'],
-            'nomor_resi' => ['nullable', 'string', 'max:255'],
+            'status_sub_pesanan' => [
+                'required',
+                'in:DIKIRIM,SELESAI',
+            ],
+            'nomor_resi' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
         ]);
 
         DB::transaction(function () use ($umkm, $id, $data) {
+
             $subPesanan = SubPesanan::query()
                 ->where('id_umkm', $umkm->id_umkm)
                 ->whereKey($id)
@@ -75,10 +90,15 @@ class PesananUmkmController extends KelolaController
                 ->lockForUpdate()
                 ->first();
 
+            /*
+             * PROSES PENGIRIMAN
+             */
             if ($data['status_sub_pesanan'] === 'DIKIRIM') {
+
                 if ($subPesanan->status_sub_pesanan !== 'DIPROSES') {
                     throw ValidationException::withMessages([
-                        'status_sub_pesanan' => 'Pesanan hanya dapat dikirim jika statusnya DIPROSES.',
+                        'status_sub_pesanan' =>
+                            'Pesanan hanya dapat dikirim jika statusnya DIPROSES.',
                     ]);
                 }
 
@@ -88,43 +108,56 @@ class PesananUmkmController extends KelolaController
                     $pembayaran->status_pembayaran !== 'PAID'
                 ) {
                     throw ValidationException::withMessages([
-                        'status_sub_pesanan' => 'Pesanan Midtrans belum dibayar.',
+                        'status_sub_pesanan' =>
+                            'Pesanan Midtrans belum dibayar.',
                     ]);
                 }
 
-                $nomorResi = trim((string) ($data['nomor_resi'] ?? ''));
+                $nomorResi = trim(
+                    (string) ($data['nomor_resi'] ?? '')
+                );
 
                 if ($nomorResi === '') {
                     throw ValidationException::withMessages([
-                        'nomor_resi' => 'Nomor resi wajib diisi sebelum pesanan dikirim.',
+                        'nomor_resi' =>
+                            'Nomor resi wajib diisi sebelum pesanan dikirim.',
                     ]);
                 }
 
-            $subPesanan->nomor_resi = $nomorResi;
-            $subPesanan->status_sub_pesanan = 'DIKIRIM';
-            $subPesanan->save();
+                $subPesanan->nomor_resi = $nomorResi;
+                $subPesanan->status_sub_pesanan = 'DIKIRIM';
+                $subPesanan->save();
 
-            // Catat riwayat perubahan status pengiriman.
-            RiwayatPengiriman::create([
-                'id_sub_pesanan' => $subPesanan->id_sub_pesanan,
-                'status_pengiriman' => 'DIKIRIM',
-                'keterangan' => 'UMKM memperbarui status pesanan menjadi DIKIRIM.',
-                'lokasi' => null,
-                'waktu_status' => now(),
-                'sumber_data' => 'MANUAL',
-            ]);
+                RiwayatPengiriman::create([
+                    'id_sub_pesanan' => $subPesanan->id_sub_pesanan,
+                    'status_pengiriman' => 'DIKIRIM',
+                    'keterangan' =>
+                        'UMKM memperbarui status pesanan menjadi DIKIRIM.',
+                    'lokasi' => null,
+                    'waktu_status' => now(),
+                    'sumber_data' => 'MANUAL',
+                ]);
 
-            return;
+                return;
             }
 
+            /*
+             * PROSES PENYELESAIAN PESANAN
+             */
             if ($data['status_sub_pesanan'] === 'SELESAI') {
+
                 if ($subPesanan->status_sub_pesanan !== 'DIKIRIM') {
                     throw ValidationException::withMessages([
-                        'status_sub_pesanan' => 'Pesanan hanya dapat diselesaikan jika statusnya DIKIRIM.',
+                        'status_sub_pesanan' =>
+                            'Pesanan hanya dapat diselesaikan jika statusnya DIKIRIM.',
                     ]);
                 }
 
-                // Catat riwayat penyelesaian pesanan.
+                // Perbarui status pesanan.
+                $subPesanan->status_sub_pesanan = 'SELESAI';
+                $subPesanan->save();
+
+                // Catat riwayat pengiriman.
                 RiwayatPengiriman::create([
                     'id_sub_pesanan' => $subPesanan->id_sub_pesanan,
                     'status_pengiriman' => 'SELESAI',
@@ -134,19 +167,20 @@ class PesananUmkmController extends KelolaController
                     'sumber_data' => 'MANUAL',
                 ]);
 
-                // Lepaskan dana yang sebelumnya ditahan hanya untuk pembayaran Midtrans PAID.
-                // Pencatatan jurnal berlangsung dalam transaksi yang sama dengan perubahan status.
+                // Lepaskan dana Midtrans yang sebelumnya ditahan.
                 if (
                     $pembayaran &&
                     $pembayaran->metode_pembayaran === 'MIDTRANS' &&
                     $pembayaran->status_pembayaran === 'PAID'
                 ) {
                     app(SettlementReleaseService::class)
-                        ->lepaskanDanaUntukSubPesanan((int) $subPesanan->id_sub_pesanan);
+                        ->lepaskanDanaUntukSubPesanan(
+                            (int) $subPesanan->id_sub_pesanan
+                        );
                 }
 
-                // Pembayaran COD adalah pembayaran pada level pesanan induk.
-                // Tandai PAID hanya jika semua subpesanan pada pesanan induk selesai.
+                // Pembayaran COD dianggap lunas jika seluruh
+                // subpesanan pada pesanan induk sudah selesai.
                 if (
                     $pembayaran &&
                     $pembayaran->metode_pembayaran === 'COD' &&
