@@ -143,8 +143,8 @@
                     {{-- BADGE KERANJANG --}}
                     @if ($menu['label'] === 'Keranjang' && $jumlahKeranjang > 0)
 
-                        <span class="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
-                            {{ $jumlahKeranjang }}
+                        <span class="flex h-4 min-w-6 px-1 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+                            {{ $jumlahKeranjang > 99 ? '99+' : $jumlahKeranjang }}
                         </span>
 
                     @endif
