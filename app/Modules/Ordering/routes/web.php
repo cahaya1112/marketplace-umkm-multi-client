@@ -98,6 +98,10 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/pesanan-saya/{id}', [RiwayatPesananController::class, 'detail'])
         ->whereNumber('id')
         ->name('pesanan.detail');
+    
+    Route::post('/pesanan-saya/subpesanan/{id}/batalkan', [RiwayatPesananController::class,'batalkanSubPesanan'])
+            ->whereNumber('id')
+            ->name('pesanan.subpesanan.batalkan');
 
 
     // Pengelolaan Pesanan UMKM
