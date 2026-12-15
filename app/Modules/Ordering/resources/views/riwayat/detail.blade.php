@@ -100,6 +100,28 @@
                         <span class="h-fit rounded-full bg-[#FAEDCD] px-3 py-1 text-xs font-medium text-forest">
                             {{ str_replace('_', ' ', $sub->status_sub_pesanan) }}
                         </span>
+                        @if (
+                        $sub->status_sub_pesanan === 'MENUNGGU_PEMBAYARAN' &&
+                        $pesanan->pembayaran &&
+                        $pesanan->pembayaran->metode_pembayaran === 'COD' &&
+                        $pesanan->pembayaran->status_pembayaran === 'PENDING'
+                        )
+    <form
+        action="{{ route('pesanan.subpesanan.batalkan', $sub->id_sub_pesanan) }}"
+        method="POST"
+        class="mt-3"
+        onsubmit="return confirm('Yakin ingin membatalkan pesanan dari UMKM ini? Stok akan dikembalikan.')"
+    >
+        @csrf
+
+        <button
+            type="submit"
+            class="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+        >
+            Batalkan Pesanan Ini
+        </button>
+    </form>
+@endif
                     </div>
 
                     @foreach ($sub->detail as $detail)
